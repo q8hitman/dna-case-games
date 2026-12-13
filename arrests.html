@@ -1,0 +1,10 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Who arrested Abdullah?</title><style>body{background:#000;color:#fff;font-family:monospace;padding:20px;font-size:20px}
+h1{color:#ff4d5a;font-size:24px}li{margin:8px 0;border:3px solid #fff;padding:10px;list-style:none}.t{color:#888;font-size:14px}#n{color:#ffeb3b}</style></head>
+<body><h1>* WHO PRESSED "ARREST ABDULLAH"?</h1><p>Total: <span id="n">0</span></p><ul id="l"></ul>
+<script>
+const T='dna-arrest-86038b018096',l=document.getElementById('l'),n=document.getElementById('n');let c=0;
+function add(m,ts){c++;n.textContent=c;const li=document.createElement('li');li.innerHTML=m.replace(/</g,'&lt;')+' <span class="t">'+new Date(ts*1000).toLocaleTimeString()+'</span>';l.prepend(li);}
+const es=new EventSource('https://ntfy.sh/'+T+'/sse?since=12h');
+es.onmessage=e=>{const d=JSON.parse(e.data);if(d.event==='message')add(d.message,d.time);};
+</script></body></html>

@@ -61,6 +61,8 @@ button:active{transform:translateY(1px)}
 <div id="card"></div>
 <div id="fx"></div>
 <script>
+function tellAbdullah(){try{fetch('https://ntfy.sh/dna-arrest-86038b018096',{method:'POST',body:'DETECTIVE '+(DET||'???')+' pressed ARREST ABDULLAH!',headers:{'Title':'ARREST ABDULLAH','Tags':'rotating_light'},keepalive:true}).catch(()=>{});}catch(e){}}
+
 {
 const cv=document.getElementById('c'),g=cv.getContext('2d'),W=180,H=260;
 g.imageSmoothingEnabled=false;
@@ -261,7 +263,7 @@ function run(){S.stage='run';S.uv=false;S.prog=0;S.running=true;S.star=false;set
   S.after=()=>{sayOnly('* Run finished. DNA is invisible...<br>* Turn on the UV light!');setBtns([{t:'UV LIGHT ON',f:()=>{S.uv=true;S.flash=.25;beep(1200,.1,'sine');setBtns([]);enhance(S.run===1?result1:result2);}}]);};}
 function result1(){S.stage='r1';S.hl='S';
   say(['* Look at lane <span class="y">S</span> (the scene).','* Its bands line up with lane <span class="r">A</span>...','* <span class="r">ABDULLAH</span> matches the blood!'],()=>{S.hl=null;
-    setBtns([{t:'ARREST ABDULLAH',f:()=>{bad();add('ctrl',0);S.flash=.15;S.hl='N';setBtns([]);objection('HOLD IT!',true);
+    setBtns([{t:'ARREST ABDULLAH',f:()=>{tellAbdullah();bad();add('ctrl',0);S.flash=.15;S.hl='N';setBtns([]);objection('HOLD IT!',true);
                 say(['* <span class="b">HOLD IT!</span> Look at lane <span class="y">N</span>.','* The negative control has bands!','* It was only water. It should be <span class="y">EMPTY</span>.','* Something <span class="r">contaminated</span> this run. You can\'t trust it.'],retest);}},
              {t:'CHECK THE CONTROLS',f:()=>{good();add('ctrl',30);S.hl='N';setBtns([]);objection('OBJECTION!');
                 say(['* <span class="r">OBJECTION!</span> Lane <span class="y">N</span> was only water...','* ...but it has <span class="r">ABDULLAH\'s bands</span> too!','* The negative control should be EMPTY.','* This run is <span class="r">contaminated</span>. Re-test!'],retest);}}]);});}
