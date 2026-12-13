@@ -69,7 +69,7 @@ const app=document.getElementById('app'),tx=document.getElementById('tx'),nx=doc
 
 // ---------- data ----------
 const LANES=['L','A','B','C','S','N'];
-const NAMES={L:'LADDER',A:'ALEX',B:'BLAKE',C:'CASEY',S:'SCENE',N:'NEG CTRL'};
+const NAMES={L:'LADDER',A:'ABDULLAH',B:'SAYED',C:'AHMAD',S:'SCENE',N:'NEG CTRL'};
 const COL={L:'#94b0c2',A:'#e43b44',B:'#73eff7',C:'#38b764',S:'#feae34',N:'#ffffff'};
 const PROF={L:[.12,.26,.4,.54,.68,.82,.94],A:[.2,.47,.76],B:[.31,.58,.86],C:[.16,.38,.65]};
 // classmates = the players (never suspects)
@@ -249,7 +249,7 @@ function story(){setBtns([]);
   say(['* '+D()+', the scene is yours.',
        '* 21:40. A researcher is found dead in the DNA lab.',
        '* There is a drop of <span class="r">blood</span> on the door. Not the victim\'s.',
-       '* Three suspects: <span class="r">ALEX</span>, <span class="b">BLAKE</span> and <span class="g">CASEY</span>.',
+       '* Three suspects: <span class="r">ABDULLAH</span>, <span class="b">SAYED</span> and <span class="g">AHMAD</span>.',
        '* Your job: run a gel and find whose DNA is on that door.'],load);}
 function load(){S.stage='load';S.loaded={};S.mistakes=0;S.hl=null;
   sayOnly('* <span class="y">LOAD THE GEL.</span> Tap a tube, then its well.<br>* L = ladder (size ruler)<br>* N = water, NO DNA');}
@@ -260,11 +260,11 @@ function power(){S.stage='power';S.hl=null;
 function run(){S.stage='run';S.uv=false;S.prog=0;S.running=true;S.star=false;setBtns([]);beep(200,.5,'sine',.05);sayOnly('* Power ON. 100 volts.<br>* The DNA is moving...');
   S.after=()=>{sayOnly('* Run finished. DNA is invisible...<br>* Turn on the UV light!');setBtns([{t:'UV LIGHT ON',f:()=>{S.uv=true;S.flash=.25;beep(1200,.1,'sine');setBtns([]);enhance(S.run===1?result1:result2);}}]);};}
 function result1(){S.stage='r1';S.hl='S';
-  say(['* Look at lane <span class="y">S</span> (the scene).','* Its bands line up with lane <span class="r">A</span>...','* <span class="r">ALEX</span> matches the blood!'],()=>{S.hl=null;
-    setBtns([{t:'ARREST ALEX',f:()=>{bad();add('ctrl',0);S.flash=.15;S.hl='N';setBtns([]);objection('HOLD IT!',true);
+  say(['* Look at lane <span class="y">S</span> (the scene).','* Its bands line up with lane <span class="r">A</span>...','* <span class="r">ABDULLAH</span> matches the blood!'],()=>{S.hl=null;
+    setBtns([{t:'ARREST ABDULLAH',f:()=>{bad();add('ctrl',0);S.flash=.15;S.hl='N';setBtns([]);objection('HOLD IT!',true);
                 say(['* <span class="b">HOLD IT!</span> Look at lane <span class="y">N</span>.','* The negative control has bands!','* It was only water. It should be <span class="y">EMPTY</span>.','* Something <span class="r">contaminated</span> this run. You can\'t trust it.'],retest);}},
              {t:'CHECK THE CONTROLS',f:()=>{good();add('ctrl',30);S.hl='N';setBtns([]);objection('OBJECTION!');
-                say(['* <span class="r">OBJECTION!</span> Lane <span class="y">N</span> was only water...','* ...but it has <span class="r">ALEX\'s bands</span> too!','* The negative control should be EMPTY.','* This run is <span class="r">contaminated</span>. Re-test!'],retest);}}]);});}
+                say(['* <span class="r">OBJECTION!</span> Lane <span class="y">N</span> was only water...','* ...but it has <span class="r">ABDULLAH\'s bands</span> too!','* The negative control should be EMPTY.','* This run is <span class="r">contaminated</span>. Re-test!'],retest);}}]);});}
 function retest(){S.stage='retest';S.hl=null;const pk={gl:false,sw:false,re:false,old:false};
   sayOnly('* <span class="y">RE-TEST.</span> What will you change?<br>* Pick all that help, then RUN.');
   const tog=(k)=>el=>{pk[k]=!pk[k];el.classList.toggle('on',pk[k]);};
@@ -277,17 +277,17 @@ function retest(){S.stage='retest';S.hl=null;const pk={gl:false,sw:false,re:fals
         setTimeout(run,1400);});}}]);}
 function result2(){S.stage='r2';S.hl='N';S.star=true;beep(784,.1,'square',.04);setTimeout(()=>beep(1046,.18,'square',.04),100);
   say(['* Lane <span class="y">N</span> is empty this time. <span class="g">Clean run!</span>','* <span class="y">(A clean gel. It fills you with DETERMINATION.)</span>','* Now compare lane <span class="y">S</span> with the suspects.','* Whose bands match the scene?'],()=>{S.hl='S';S.star=false;
-    const ans=k=>()=>{setBtns([]);S.hl=null;if(k==='B'){good();add('match',30);yeahScience();say(['* <span class="b">BLAKE</span>. Every band lines up.','* <span class="g">Yeah, science!</span>'],twist);}
-      else{bad();add('match',0);S.shake=1.5;say(['* Look again. '+NAMES[k]+'\'s bands are in different places.','* Lane S matches <span class="b">BLAKE</span>.'],twist);}};
-    setBtns([{t:'ALEX',f:ans('A')},{t:'BLAKE',f:ans('B')},{t:'CASEY',f:ans('C')}]);});}
+    const ans=k=>()=>{setBtns([]);S.hl=null;if(k==='B'){good();add('match',30);yeahScience();say(['* <span class="b">SAYED</span>. Every band lines up.','* <span class="g">Yeah, science!</span>'],twist);}
+      else{bad();add('match',0);S.shake=1.5;say(['* Look again. '+NAMES[k]+'\'s bands are in different places.','* Lane S matches <span class="b">SAYED</span>.'],twist);}};
+    setBtns([{t:'ABDULLAH',f:ans('A')},{t:'SAYED',f:ans('B')},{t:'AHMAD',f:ans('C')}]);});}
 function twist(){S.stage='twist';
-  say(['* So how did <span class="r">ALEX</span> get into run 1?','* Alex is the lab tech who <span class="y">prepared the reagents</span>.','* Alex\'s DNA got into the tubes. Not the crime scene.','* CCTV: <span class="b">BLAKE</span> entered the lab at 21:40.','* Last question, '+D()+'...','* What does DNA really tell us?'],()=>{
+  say(['* So how did <span class="r">ABDULLAH</span> get into run 1?','* Abdullah (yes, your presenter!) is the lab tech who <span class="y">prepared the reagents</span>.','* Abdullah\'s DNA got into the tubes. Not the crime scene.','* CCTV: <span class="b">SAYED</span> entered the lab at 21:40.','* Last question, '+D()+'...','* What does DNA really tell us?'],()=>{
     setBtns([{t:'WHO DID IT AND HOW',f:()=>{bad();add('end',0);setBtns([]);say(['* Not quite. DNA shows <span class="y">WHO</span>...','* ...not <span class="r">HOW</span> it got there.'],finish);}},
-             {t:'WHO, NOT HOW IT GOT THERE',f:()=>{good();add('end',10);setBtns([]);say(['* Exactly. Alex was <span class="y">in</span> the evidence...','* ...but never at the scene.'],finish);}}]);});}
+             {t:'WHO, NOT HOW IT GOT THERE',f:()=>{good();add('end',10);setBtns([]);say(['* Exactly. Abdullah was <span class="y">in</span> the evidence...','* ...but never at the scene.'],finish);}}]);});}
 function rank(p){if(p>=90)return['CSI LEGEND','Clean evidence. The jury believes you.'];if(p>=70)return['FORENSIC PRO','Good work. The defense found nothing.'];
   if(p>=40)return['ROOKIE','The defense lawyer is smiling...'];return['O.J. LAB TECH','If the gel doesn\'t fit, you must acquit.'];}
 function finish(){const [r,l]=rank(S.score);beep(523,.1);setTimeout(()=>beep(659,.1),110);setTimeout(()=>beep(784,.25),220);
-  card.innerHTML='<p class="y">* CASE CLOSED</p><div class="k">KILLER: <span class="b">BLAKE</span></div>'+
+  card.innerHTML='<p class="y">* CASE CLOSED</p><div class="k">KILLER: <span class="b">SAYED</span></div>'+
     '<div class="who">DETECTIVE <span class="y">'+DET+'</span></div><div class="big">'+S.score+'</div><p>POINTS</p><div class="k y">'+r+'</div>'+
     '<div class="tag">DETECTIVE '+DET+' - '+r+' '+S.score+' PTS</div><p>* '+l+'</p><p class="g">* Hold your phone up!</p><button id="again">PLAY AGAIN</button>';
   card.style.display='flex';document.getElementById('again').onclick=intro;}
