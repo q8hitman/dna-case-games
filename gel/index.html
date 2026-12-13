@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Case 03: Run the gel</title>
+<meta name="claude:search" content="A pixel-art phone game in a black retro RPG style about forensic DNA. You load samples into a gel, run electrophoresis, read the bands under UV light, spot contamination in the negative control, re-test and find which suspect matches the crime scene. Ends with a score and a detective rank. Gel electrophoresis murder-mystery quiz game.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#000;color:#fff;font-family:'Press Start 2P',monospace;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom));gap:8px}
+canvas{image-rendering:pixelated;width:min(100%,calc((100dvh - 230px) * 0.6923));aspect-ratio:180/260;display:block;flex:none}
+#dlg{width:min(100%,440px);border:4px solid #fff;background:#000;padding:12px 14px;font-size:11px;line-height:1.9;min-height:96px;flex:none;cursor:pointer;position:relative}
+#dlg .nx{position:absolute;right:8px;bottom:4px;color:#feae34;animation:bl 1s steps(2) infinite}
+@keyframes bl{50%{opacity:0}}
+#btns{width:min(100%,440px);display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;flex:none}
+button{font:inherit;font-size:11px;line-height:1.5;color:#feae34;background:#000;border:3px solid #feae34;padding:10px 8px;min-height:46px;cursor:pointer;text-align:center}
+button.on{color:#000;background:#feae34}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button:active{transform:translateY(1px)}
+.r{color:#e43b44}.g{color:#38b764}.b{color:#73eff7}.y{color:#feae34}
+#card{position:fixed;inset:0;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center}
+#card .big{font-size:clamp(40px,16vw,90px);color:#feae34;line-height:1}
+#card .k{font-size:clamp(18px,6vw,30px);line-height:1.3}
+#card p{font-size:11px;line-height:1.9;margin:0;max-width:420px}
+@media (prefers-reduced-motion:reduce){#dlg .nx{animation:none}}
+</style></head><body>
+<div id="app">
+<canvas id="c" width="180" height="260"></canvas>
+<div id="dlg" role="button" tabindex="0"><span id="tx">* Loading...</span><span class="nx" id="nx">▼</span></div>
+<div id="btns"></div>
+</div>
+<div id="card"></div>
+<script>
+{
+const cv=document.getElementById('c'),g=cv.getContext('2d'),W=180,H=260;
+g.imageSmoothingEnabled=false;
+const tx=document.getElementById('tx'),nx=document.getElementById('nx'),dlg=document.getElementById('dlg'),btns=document.getElementById('btns'),card=document.getElementById('card');
+
+// ---------- data ----------
+const LANES=['L','A','B','C','S','N'];
+const NAMES={L:'LADDER',A:'ALEX',B:'BLAKE',C:'CASEY',S:'SCENE',N:'NEG CTRL'};
+const COL={L:'#94b0c2',A:'#e43b44',B:'#73eff7',C:'#38b764',S:'#feae34',N:'#ffffff'};
+const PROF={L:[.12,.26,.4,.54,.68,.82,.94],A:[.2,.47,.76],B:[.31,.58,.86],C:[.16,.38,.65]};
+// gel geometry
+const GX=12,GY=40,GW=156,GH=150,LW=GW/6;
+const laneX=i=>GX+LW*i+LW/2;
+
+let S={}; // game state
+function reset(){S={score:0,parts:{},run:1,loaded:{},sel:null,prog:0,uv:false,running:false,scene:'A',neg:'A',flash:0,shake:0,hl:null,drops:[],t:0,bubbles:[],mistakes:0,stage:'intro'};}
+
+// ---------- audio ----------
+let ac=null;
+function beep(f,d,tp,v){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),gn=ac.createGain();o.type=tp||'square';o.frequency.value=f;gn.gain.value=v||0.04;gn.gain.exponentialRampToValueAtTime(0.0001,ac.currentTime+d);o.connect(gn);gn.connect(ac.destination);o.start();o.stop(ac.currentTime+d);}catch(e){}}
+const good=()=>{beep(660,.08);setTimeout(()=>beep(990,.15),70);};
+const bad=()=>{beep(120,.3,'sawtooth',.06);try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}};
+
+// ---------- dialog (typewriter, tap to advance) ----------
+let queue=[],typing=null,onDone=null;
+function say(lines,done){queue=lines.slice();onDone=done||null;next();}
+function next(){
+  if(typing){clearInterval(typing.id);tx.innerHTML=typing.full;typing=null;nx.style.visibility=queue.length||onDone?'visible':'hidden';return;}
+  if(!queue.length){const d=onDone;onDone=null;nx.style.visibility='hidden';d&&d();return;}
+  const full=queue.shift();let i=0;nx.style.visibility='hidden';
+  const plain=full.replace(/<[^>]+>/g,'');
+  typing={full,id:setInterval(()=>{i++;
+    // reveal by plain-char count while keeping tags
+    let out='',c=0,inTag=false;for(const ch of full){if(ch==='<')inTag=true;if(inTag||c<i){out+=ch;}if(!inTag)c++;if(ch==='>')inTag=false;if(c>=i&&!inTag)break;}
+    tx.innerHTML=out;const ch=plain[i-1];if(ch&&ch.trim()&&ch!=='*'&&i%2)beep(520,.03,'square',.025);
+    if(i>=plain.length){clearInterval(typing.id);typing=null;nx.style.visibility='visible';}
+  },32)};
+}
+dlg.addEventListener('click',()=>next());
+dlg.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();next();}});
+function setBtns(list){btns.innerHTML='';for(const b of list){const el=document.createElement('button');el.textContent=b.t;if(b.id)el.id=b.id;el.onclick=()=>{beep(880,.04);b.f(el);};btns.appendChild(el);}}
+function sayOnly(line){queue=[];onDone=null;if(typing){clearInterval(typing.id);typing=null;}tx.innerHTML=line;nx.style.visibility='hidden';}
+function add(k,p){S.parts[k]=p;S.score=Object.values(S.parts).reduce((a,b)=>a+b,0);}
+
+// ---------- drawing ----------
+function rect(x,y,w,h,c){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));}
+function txt(s,x,y,sz,c,al){g.font=sz+"px 'Press Start 2P',monospace";g.fillStyle=c||'#fff';g.textAlign=al||'left';g.fillText(s,Math.round(x),Math.round(y));}
+function bandsFor(k){
+  if(k==='S')return PROF[S.scene];
+  if(k==='N')return S.neg?PROF[S.neg]:[];
+  return PROF[k];
+}
+function draw(){
+  const sh=S.shake>0?(Math.random()*2-1)*S.shake:0;
+  g.save();g.translate(Math.round(sh),0);
+  rect(-4,0,W+8,H,'#000');
+  // HUD
+  g.strokeStyle='#fff';g.lineWidth=2;g.strokeRect(1,1,W-2,20);
+  txt('CASE 03',6,14,7,'#feae34');txt('RUN '+S.run,74,14,7,'#fff');txt(String(S.score).padStart(3,'0')+' PTS',W-6,14,7,'#38b764','right');
+  // electrodes
+  rect(GX,GY-12,GW,6,'#222');txt('-',GX-8,GY-5,8,'#94b0c2');rect(GX+4,GY-11,GW-8,4,'#1a1c2c');
+  rect(GX,GY+GH+6,GW,6,'#3a0d10');txt('+',GX+GW+2,GY+GH+13,8,'#e43b44');rect(GX+4,GY+GH+7,GW-8,4,'#5a1318');
+  // gel
+  const uv=S.uv;
+  rect(GX,GY,GW,GH,uv?'#120a2e':'#1d3557');
+  g.globalAlpha=.25;for(let y=GY;y<GY+GH;y+=4)rect(GX,y,GW,1,uv?'#2a1a5e':'#2a4a7a');g.globalAlpha=1;
+  g.strokeStyle='#94b0c2';g.lineWidth=1;g.strokeRect(GX+.5,GY+.5,GW-1,GH-1);
+  // wells + labels
+  LANES.forEach((k,i)=>{const x=laneX(i);
+    const filled=S.loaded[k];
+    rect(x-7,GY+4,14,4,filled?(uv?'#3a2a6e':'#4a6fa5'):'#0b1626');
+    if(S.hl===k&&Math.floor(S.t*4)%2){g.strokeStyle='#feae34';g.lineWidth=1;g.strokeRect(x-9.5,GY+2.5,19,GH-5);}
+    txt(k,x,GY+GH+26,7,COL[k],'center');
+  });
+  // dye front while running / bands under UV
+  LANES.forEach((k,i)=>{if(!S.loaded[k])return;const x=laneX(i);
+    if(S.prog>0&&!uv){const y=GY+8+S.prog*(GH-20)*1.05;rect(x-6,Math.min(y,GY+GH-6),12,3,'#5b6ee1');rect(x-6,Math.min(y*0.98,GY+GH-10)-6,12,2,'#8a5be1');}
+    if(uv){for(const b of bandsFor(k)){const y=GY+8+b*S.prog*(GH-16);const gl=.75+.25*Math.sin(S.t*3+b*9);
+      g.globalAlpha=gl*.35;rect(x-8,y-2,16,6,COL[k]==='#ffffff'?'#ffb3d9':'#ff7ad9');g.globalAlpha=gl;rect(x-6,y,12,2,'#ffd6f0');g.globalAlpha=1;}}
+  });
+  // bubbles at electrodes while running
+  for(const b of S.bubbles){rect(b.x,b.y,1,1,'#cfe8ff');}
+  // tubes row
+  const ty=H-36;
+  if(S.stage==='load'){LANES.forEach((k,i)=>{if(S.loaded[k])return;const x=laneX(i)-5,y=ty+(S.sel===k?-4+Math.round(Math.sin(S.t*8)):0);
+    rect(x,y,10,16,'#fff');rect(x+1,y+1,8,14,'#000');rect(x+1,y+6,8,9,COL[k]);rect(x-1,y-2,12,3,'#94b0c2');});
+    txt('TAP TUBE, THEN WELL',W/2,H-4,5,'#566c86','center');}
+  // pipette drops
+  for(const d of S.drops){rect(d.x-1,d.y,3,3,COL[d.k]);}
+  if(S.stage==='power'||S.running){txt(S.running?'RUNNING...':'',W/2,H-24,7,'#73eff7','center');}
+  g.restore();
+  if(S.flash>0){g.globalAlpha=Math.min(1,S.flash*3);rect(0,0,W,H,'#fff');g.globalAlpha=1;}
+}
+let last=0;
+function loop(ts){tick(ts);requestAnimationFrame(loop);}
+setInterval(()=>{const n=performance.now();if(n-last>150)tick(n);},100); // fallback when frames are throttled
+function tick(ts){const dt=Math.min(.25,(ts-last)/1000||0);last=ts;S.t+=dt;
+  S.flash=Math.max(0,S.flash-dt);S.shake=Math.max(0,S.shake-dt*6);
+  for(const d of S.drops){d.y+=dt*120;if(d.y>=GY+5){d.dead=1;}}S.drops=S.drops.filter(d=>!d.dead);
+  if(S.running){S.prog=Math.min(1,S.prog+dt/3.2);if(Math.random()<.6)S.bubbles.push({x:GX+4+Math.random()*(GW-8),y:Math.random()<.5?GY-10:GY+GH+8,v:-8-Math.random()*10});
+    if(S.prog>=1){S.running=false;S.after&&S.after();}}
+  for(const b of S.bubbles){b.y+=b.v*dt;b.l=(b.l||0)+dt;}S.bubbles=S.bubbles.filter(b=>b.l<.6);
+  draw();}
+
+// ---------- canvas taps (loading) ----------
+cv.addEventListener('pointerdown',e=>{if(S.stage!=='load')return;const r=cv.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
+  const i=Math.max(0,Math.min(5,Math.floor((x-GX)/LW)));const k=LANES[i];
+  if(y>H-44){if(!S.loaded[k]){S.sel=k;beep(700,.05);}return;}
+  if(y>GY-14&&y<GY+GH&&S.sel){
+    if(k!==S.sel){S.mistakes++;bad();S.shake=1;sayOnly('* <span class="r">Wrong well!</span> Tube '+S.sel+' goes in lane '+S.sel+'.<br>* Mixed-up lanes ruin the evidence.');return;}
+    S.loaded[k]=true;S.drops.push({x:laneX(i),y:GY-30,k});beep(300,.06,'triangle',.06);S.sel=null;
+    const left=LANES.filter(l=>!S.loaded[l]).length;
+    if(left){sayOnly('* Loaded <span class="y">'+NAMES[k]+'</span>. '+left+' to go.');}
+    else{add('load',S.mistakes?5:10);setTimeout(power,500);}
+  }});
+
+// ---------- story ----------
+function intro(){reset();S.stage='intro';card.style.display='none';setBtns([]);
+  say(['* <span class="y">CASE 03: THE LAB MURDER</span>',
+       '* 21:40. A researcher is found dead in the DNA lab.',
+       '* There is a drop of <span class="r">blood</span> on the door. Not the victim\'s.',
+       '* Three suspects: <span class="r">ALEX</span>, <span class="b">BLAKE</span> and <span class="g">CASEY</span>.',
+       '* Your job: run a gel and find whose DNA is on that door.'],load);}
+function load(){S.stage='load';S.loaded={};S.mistakes=0;S.hl=null;
+  sayOnly('* <span class="y">LOAD THE GEL.</span><br>* Tap a tube, then tap its well.<br>* L = DNA ladder (size ruler). N = negative control (water, NO DNA).');}
+function power(){S.stage='power';S.hl=null;
+  say(['* All six wells loaded.','* DNA is <span class="b">negatively charged</span>.<br>* Which way will it travel?'],()=>{
+    setBtns([{t:'TO THE - (BLACK) END',f:()=>{bad();add('dir',0);sayOnly('* Nope! Opposites attract.<br>* DNA (-) runs to the <span class="r">+ (red)</span> end.');setTimeout(run,1800);setBtns([]);}},
+             {t:'TO THE + (RED) END',f:()=>{good();add('dir',10);sayOnly('* Correct! Opposites attract.<br>* Small pieces run fastest.');setTimeout(run,1400);setBtns([]);}}]);});}
+function run(){S.stage='run';S.uv=false;S.prog=0;S.running=true;beep(200,.5,'sine',.05);sayOnly('* Power ON. 100 volts.<br>* DNA is moving through the gel...');
+  S.after=()=>{sayOnly('* Run finished. The DNA is invisible...<br>* Turn on the UV light!');setBtns([{t:'UV LIGHT ON',f:()=>{S.uv=true;S.flash=.25;beep(1200,.1,'sine');setBtns([]);S.run===1?result1():result2();}}]);};}
+function result1(){S.stage='r1';S.hl='S';
+  say(['* Look at lane <span class="y">S</span> (the scene).','* Its bands line up with lane <span class="r">A</span>...','* <span class="r">ALEX</span> matches the blood!'],()=>{S.hl=null;
+    setBtns([{t:'ARREST ALEX',f:()=>{bad();add('ctrl',0);S.shake=2;S.flash=.15;S.hl='N';setBtns([]);
+                say(['* <span class="r">OBJECTION!</span>','* Look at lane <span class="y">N</span>. The negative control has bands!','* It was only water. It should be <span class="y">EMPTY</span>.','* Something <span class="r">contaminated</span> this run. You can\'t trust it.'],retest);}},
+             {t:'CHECK THE CONTROLS',f:()=>{good();add('ctrl',30);S.hl='N';setBtns([]);
+                say(['* Smart. Lane <span class="y">N</span> was only water...','* ...but it has <span class="r">ALEX\'s bands</span> too!','* The negative control should be EMPTY.','* This run is <span class="r">contaminated</span>. Re-test!'],retest);}}]);});}
+function retest(){S.stage='retest';S.hl=null;const pick={gl:false,sw:false,re:false,old:false};
+  sayOnly('* <span class="y">RE-TEST.</span> What will you change?<br>* Pick everything that helps, then RUN.');
+  const tog=(k)=>el=>{pick[k]=!pick[k];el.classList.toggle('on',pick[k]);};
+  setBtns([{t:'NEW GLOVES',f:tog('gl')},{t:'DNA-FREE SWABS',f:tog('sw')},{t:'FRESH REAGENTS',f:tog('re')},{t:'REUSE OLD TUBES (FASTER)',f:tog('old')},
+    {t:'RUN AGAIN ▶',f:()=>{const ok=pick.gl&&pick.sw&&pick.re&&!pick.old;add('fix',ok?10:(pick.old?0:5));setBtns([]);
+      const msg=ok?['* Perfect clean-up.']:pick.old?['* <span class="r">Reusing old tubes</span> just moves the contamination along.']:['* Good, but you missed something. Change everything that touches the sample.'];
+      ok?good():bad();
+      say(msg.concat(['* New sample from the door. Fresh everything.']),()=>{S.run=2;S.scene='B';S.neg=null;S.loaded={};S.uv=false;S.prog=0;
+        LANES.forEach((k,i)=>setTimeout(()=>{S.loaded[k]=true;S.drops.push({x:laneX(i),y:GY-30,k});beep(300,.05,'triangle',.05);},i*180));
+        setTimeout(run,1400);});}}]);}
+function result2(){S.stage='r2';S.hl='N';
+  say(['* Lane <span class="y">N</span> is empty this time. <span class="g">Clean run!</span>','* Now compare lane <span class="y">S</span> with the suspects.','* Whose bands match the scene?'],()=>{S.hl='S';
+    const ans=k=>()=>{setBtns([]);S.hl=null;if(k==='B'){good();add('match',30);say(['* <span class="b">BLAKE</span>. Every band lines up.'],twist);}
+      else{bad();add('match',0);S.shake=1.5;say(['* Look again. '+NAMES[k]+'\'s bands are in different places.','* Lane S matches <span class="b">BLAKE</span>.'],twist);}};
+    setBtns([{t:'ALEX',f:ans('A')},{t:'BLAKE',f:ans('B')},{t:'CASEY',f:ans('C')}]);});}
+function twist(){S.stage='twist';
+  say(['* So how did <span class="r">ALEX</span> get into run 1?','* Alex is the lab tech who <span class="y">prepared the reagents</span>.','* Alex\'s DNA got into the tubes. Not the crime scene.','* CCTV: <span class="b">BLAKE</span> entered the lab at 21:40.','* Last question, detective...','* What does DNA really tell us?'],()=>{
+    setBtns([{t:'WHO DID IT AND HOW',f:()=>{bad();add('end',0);setBtns([]);say(['* Not quite. DNA shows <span class="y">WHO</span>...','* ...not <span class="r">HOW</span> it got there.'],finish);}},
+             {t:'WHO, NOT HOW IT GOT THERE',f:()=>{good();add('end',10);setBtns([]);say(['* Exactly. Alex was <span class="y">in</span> the evidence...','* ...but never at the scene.'],finish);}}]);});}
+function rank(p){if(p>=90)return['CSI LEGEND','Clean evidence. The jury believes you.'];if(p>=70)return['FORENSIC PRO','Good work. The defense found nothing.'];
+  if(p>=40)return['ROOKIE','The defense lawyer is smiling...'];return['O.J. LAB TECH','If the gel doesn\'t fit, you must acquit.'];}
+function finish(){const [r,l]=rank(S.score);beep(523,.1);setTimeout(()=>beep(659,.1),110);setTimeout(()=>beep(784,.25),220);
+  card.innerHTML='<p class="y">* CASE CLOSED</p><div class="k">KILLER: <span class="b">BLAKE</span></div><div class="big">'+S.score+'</div><p>POINTS</p><div class="k y">'+r+'</div><p>* '+l+'</p><p class="g">* Hold your phone up!</p><button id="again">PLAY AGAIN</button>';
+  card.style.display='flex';document.getElementById('again').onclick=intro;}
+
+reset();requestAnimationFrame(loop);
+(document.fonts?document.fonts.ready:Promise.resolve()).then(intro);
+}
+</script></body></html>
