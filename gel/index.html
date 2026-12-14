@@ -278,7 +278,7 @@ function retest(){S.stage='retest';S.hl=null;const pk={gl:false,sw:false,re:fals
         LANES.forEach((k,i)=>setTimeout(()=>{S.loaded[k]=true;S.drops.push({x:laneX(i),y:GY-30,k});beep(300,.05,'triangle',.05);},i*180));
         setTimeout(run,1400);});}}]);}
 function result2(){S.stage='r2';S.hl='N';S.star=true;beep(784,.1,'square',.04);setTimeout(()=>beep(1046,.18,'square',.04),100);
-  say(['* Lane <span class="y">N</span> is empty this time. <span class="g">Clean run!</span>','* <span class="y">(A clean gel. It fills you with DETERMINATION.)</span>','* Now compare lane <span class="y">S</span> with the suspects.','* Whose bands match the scene?'],()=>{S.hl='S';S.star=false;
+  say(['* Lane <span class="y">N</span> is empty this time. <span class="g">Negative control passed!</span>','* <span class="y">(A clean gel. It fills you with DETERMINATION.)</span>','* Now compare lane <span class="y">S</span> with the suspects.','* Whose bands match the scene?'],()=>{S.hl='S';S.star=false;
     const ans=k=>()=>{setBtns([]);S.hl=null;if(k==='B'){good();add('match',30);yeahScience();say(['* <span class="b">SAYED</span>. Every band lines up.','* <span class="g">Yeah, science!</span>'],twist);}
       else{bad();add('match',0);S.shake=1.5;say(['* Look again. '+NAMES[k]+'\'s bands are in different places.','* Lane S matches <span class="b">SAYED</span>.'],twist);}};
     setBtns([{t:'ABDULLAH',f:ans('A')},{t:'SAYED',f:ans('B')},{t:'AHMAD',f:ans('C')}]);});}
@@ -289,7 +289,7 @@ function twist(){S.stage='twist';
 function rank(p){if(p>=90)return['CSI LEGEND','Clean evidence. The jury believes you.'];if(p>=70)return['FORENSIC PRO','Good work. The defense found nothing.'];
   if(p>=40)return['ROOKIE','The defense lawyer is smiling...'];return['O.J. LAB TECH','If the gel doesn\'t fit, you must acquit.'];}
 function finish(){const [r,l]=rank(S.score);beep(523,.1);setTimeout(()=>beep(659,.1),110);setTimeout(()=>beep(784,.25),220);
-  card.innerHTML='<p class="y">* CASE CLOSED</p><div class="k">KILLER: <span class="b">SAYED</span></div>'+
+  card.innerHTML='<p class="y">* CASE CLOSED</p><div class="k">DNA MATCH: <span class="b">SAYED</span></div><p>* A match is a lead... not proof!</p>'+
     '<div class="who">DETECTIVE <span class="y">'+DET+'</span></div><div class="big">'+S.score+'</div><p>POINTS</p><div class="k y">'+r+'</div>'+
     '<div class="tag">DETECTIVE '+DET+' - '+r+' '+S.score+' PTS</div><p>* '+l+'</p><p class="g">* Hold your phone up!</p><button id="again">PLAY AGAIN</button>';
   card.style.display='flex';document.getElementById('again').onclick=intro;}
